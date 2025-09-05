@@ -1,0 +1,47 @@
+{
+  "name": "anythingllm-deployment",
+  "version": "1.0.0",
+  "description": "Docker and Hugging Face Spaces deployment for AnythingLLM",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "NODE_ENV=development node server/index.js",
+    "build": "echo 'Build completed'",
+    "docker:build": "docker build -t anythingllm:latest .",
+    "docker:run": "docker run -d --name anythingllm -p 3001:7860 anythingllm:latest",
+    "docker:compose": "docker-compose up -d",
+    "docker:logs": "docker-compose logs -f",
+    "docker:stop": "docker-compose down",
+    "health": "curl -f http://localhost:7860/api/v1/system/health || exit 1"
+  },
+  "keywords": [
+    "anythingllm",
+    "docker",
+    "huggingface",
+    "spaces",
+    "llm",
+    "rag",
+    "ai",
+    "deployment"
+  ],
+  "author": "AnythingLLM Community",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.0.0",
+    "compression": "^1.7.4"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/anythingllm-deployment.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/anythingllm-deployment/issues"
+  },
+  "homepage": "https://github.com/your-username/anythingllm-deployment#readme"
+}

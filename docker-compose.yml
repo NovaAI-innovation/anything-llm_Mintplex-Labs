@@ -1,0 +1,109 @@
+version: '3.8'
+
+services:
+  anythingllm:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+    container_name: anythingllm-app
+    ports:
+      - "3001:7860"
+    environment:
+      - NODE_ENV=development
+      - SERVER_PORT=7860
+      - STORAGE_DIR=/app/storage
+      - VECTOR_DB_DIR=/app/vector-cache
+      - JWT_SECRET=${JWT_SECRET:-your-jwt-secret-here}
+      - DISABLE_TELEMETRY=${DISABLE_TELEMETRY:-true}
+      # Database Configuration
+      - DATABASE_CONNECTION_STRING=${DATABASE_CONNECTION_STRING:-}
+      # Vector Database Configuration  
+      - VECTOR_DB=${VECTOR_DB:-lancedb}
+      - CHROMA_ENDPOINT=${CHROMA_ENDPOINT:-}
+      - CHROMA_API_HEADER=${CHROMA_API_HEADER:-}
+      - CHROMA_API_KEY=${CHROMA_API_KEY:-}
+      # LLM Provider Configuration
+      - LLM_PROVIDER=${LLM_PROVIDER:-native}
+      - NATIVE_LLM_BASE_PATH=${NATIVE_LLM_BASE_PATH:-/app/models}
+      # Embedding Provider Configuration
+      - EMBEDDING_ENGINE=${EMBEDDING_ENGINE:-native}
+      - EMBEDDING_BASE_PATH=${EMBEDDING_BASE_PATH:-/app/models}
+      - EMBEDDING_MODEL_PREF=${EMBEDDING_MODEL_PREF:-nomic-embed-text-v1.5.f16.gguf}
+      # Authentication
+      - AUTH_TOKEN=${AUTH_TOKEN:-}
+      - PASSWORDMINIFY=${PASSWORDMINIFY:-}
+      # File Upload Settings
+      - FILEUPLOAD_SIZE_LIMIT=${FILEUPLOAD_SIZE_LIMIT:-}
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+    volumes:
+      - anythingllm_storage:/app/storage
+      - anythingllm_vector_cache:/app/vector-cache
+      - anythingllm_models:/app/models
+      # Mount local documents for development
+      - ./documents:/app/documents:ro
+    networks:
+      - anythingllm_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/api/v1/system/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: ChromaDB for vector storage
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: anythingllm-chromadb
+    ports:
+      - "8000:8000"
+    environment:
+      - CHROMA_SERVER_HOST=0.0.0.0
+      - CHROMA_SERVER_HTTP_PORT=8000
+    volumes:
+      - chromadb_data:/chroma/chroma
+    networks:
+      - anythingllm_network
+    restart: unless-stopped
+    profiles:
+      - chromadb
+
+  # Optional: Ollama for local LLM serving
+  ollama:
+    image: ollama/ollama:latest
+    container_name: anythingllm-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    networks:
+      - anythingllm_network
+    restart: unless-stopped
+    profiles:
+      - ollama
+    # Uncomment below for GPU support
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+volumes:
+  anythingllm_storage:
+    driver: local
+  anythingllm_vector_cache:
+    driver: local
+  anythingllm_models:
+    driver: local
+  chromadb_data:
+    driver: local
+  ollama_models:
+    driver: local
+
+networks:
+  anythingllm_network:
+    driver: bridge
